@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procedimientos Mesa de Ayuda - PJUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f4f6f9;         /* Gris muy claro, corporativo */
+            --bg-surface: #ffffff;      /* Blanco puro para paneles */
+            --text-main: #333333;       /* Gris oscuro para texto */
+            --text-muted: #666666;      /* Gris intermedio */
+            --primary: #007bb5;         /* Azul FCOM / corporativo */
+            --primary-hover: #e6f2f7;   /* Azul muy claro para hover */
+            --border-color: #dddddd;    /* Bordes sutiles */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- PANTALLA DE CARGA (Estilo Consulta Equipos FCOM) --- */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.6s ease;
+        }
+
+        .loader-content {
+            text-align: center;
+            width: 300px;
+        }
+
+        .gear-icon {
+            font-size: 3rem;
+            display: inline-block;
+            animation: spin 3s linear infinite;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        #loading-screen h2 {
+            font-size: 1.4rem;
+            color: #333;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .status-text {
+            color: var(--primary);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 4px;
+            height: 8px;
+            margin-bottom: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .progress-percentage {
+            font-size: 0.85rem;
+            color: #555;
+            text-align: right;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .checklist {
+            text-align: left;
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 15px;
+        }
+
+        .check-item {
+            margin-bottom: 8px;
+            opacity: 0.3;
+            transition: opacity 0.3s ease, color 0.3s ease;
+        }
+
+        .check-item.done {
+            opacity: 1;
+            color: #28a745; /* Verde corporativo de éxito */
+        }
+
+        /* --- INTERFAZ PRINCIPAL --- */
+        header {
+            background-color: var(--bg-surface);
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .tabs {
+            display: flex;
+            background-color: var(--bg-body);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .layout {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 65px);
+        }
+
+        .sidebar {
+            width: 340px;
+            background-color: var(--bg-surface);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .search-container {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: #fafafa;
+        }
+
+        #buscador {
+            width: 100%;
+            padding: 10px 15px 10px 35px;
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.2s;
+            background-image: url('data:image/svg+xml;utf8,<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>');
+            background-repeat: no-repeat;
+            background-position: 10px center;
+        }
+
+        #buscador:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-hover);
+        }
+
+        .doc-list {
+            list-style: none;
+            overflow-y: auto;
+            padding: 15px;
+            flex: 1;
+        }
+
+        .doc-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .doc-list::-webkit-scrollbar-thumb {
+            background-color: #cccccc;
+            border-radius: 3px;
+        }
+
+        .doc-item {
+            padding: 12px 15px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            background-color: var(--bg-surface);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Ícono de documento SVG (Azul corporativo) */
+        .doc-item::before {
+            content: url('data:image/svg+xml;utf8,<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="%23007bb5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>');
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .doc-item:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary);
+        }
+
+        .doc-item.active {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        /* Ícono activo (Blanco) */
+        .doc-item.active::before {
+            content: url('data:image/svg+xml;utf8,<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="%23ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>');
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            background-color: var(--bg-body);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .viewer-container {
+            flex: 1;
+            background-color: var(--bg-surface);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .empty-state {
+            color: var(--text-muted);
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <div class="loader-content">
+            <div class="gear-icon">⚙️</div>
+            <h2>Cargando Sistema</h2>
+            <p class="status-text" id="status-text">Conectando servicios...</p>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="progress-percentage" id="progress-text">0%</div>
+
+            <div class="checklist">
+                <div class="check-item" id="check-1">✓ Base de Datos Drive</div>
+                <div class="check-item" id="check-2">✓ Estructura de Procedimientos</div>
+                <div class="check-item" id="check-3">✓ Finalizando carga</div>
+            </div>
+        </div>
+    </div>
+
+    <header>
+        <h1>Portal de Procedimientos</h1>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="cargarSeccion('pjud4_2')">PJUD 4_2</button>
+            <button class="tab-btn" onclick="cargarSeccion('pjud5')">PJUD 5</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                Documentación
+            </div>
+            
+            <div class="search-container">
+                <input type="text" id="buscador" placeholder="Buscar procedimiento..." onkeyup="filtrarProcedimientos()">
+            </div>
+
+            <ul class="doc-list" id="lista-documentos">
+                </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="viewer-container" id="visor-pdf">
+                <p class="empty-state">Seleccione un número de documento de la lista.</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
